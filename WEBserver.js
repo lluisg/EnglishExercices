@@ -1,6 +1,5 @@
 const Express = require("express");
-const MongoClient = require("mongodb").MongoClient;
-const ObjectId = require("mongodb").ObjectID;
+const { MongoClient } = require("mongodb");
 
 var app = Express();
 
@@ -15,19 +14,23 @@ var _ = require('underscore');
 
 const CONNECTION_URL = process.env.CONNECTION_URL;
 const DATABASE_NAME = "englishDB";
+var db;
 
 // CONNECT MONGODB DATABASE
 const port = process.env.PORT || 3000;
 var server = app.listen(port, () => {
     console.log('listening at '+port)
-    MongoClient.connect(CONNECTION_URL, { useNewUrlParser: true, useUnifiedTopology: true }, (error, client) => {
-        if(error) {
-            throw error;
-        }
+});
+
+MongoClient.connect(CONNECTION_URL)
+    .then((client) => {
         db = client.db(DATABASE_NAME);
         console.log("Connected to `" + DATABASE_NAME + "`!");
+    })
+    .catch((error) => {
+        console.error("MongoDB connection failed:", error);
+        server.close(() => process.exit(1));
     });
-});
 
 var socket = require('socket.io');
 var io = socket(server)
@@ -119,7 +122,7 @@ io.sockets.on('connect', function(socket) {
 });
 
 
-app.get("/getDB/:unit", (request, response) => {
+app.get("/getDB/:unit", async (request, response) => {
   /*
   pass the unit and exercice
   returns the complete database (if necessary sorted or others)
@@ -128,51 +131,36 @@ app.get("/getDB/:unit", (request, response) => {
   const ex = request.params.unit.split('&')[0];
   const unit = parseInt(request.params.unit.split('&')[1]);
 
-  if(ex=='crossword'){
-      db.collection(ex).find({ unit:unit }).project({ unit:0, _id:0})
-                                .sort({ crossword_position:1 }).toArray((error, result) => {
-        if(error) {
-          console.log('errroooooorr croswword DBBB')
-          return response.status(500).send(error);
-        }
-        console.log('The query result is: ', result);
-        response.json({result});
-      });
-
-  }else if(unit == 0){
-    db.collection(ex).find().project({ unit:0, _id:0})
-                              .toArray((error, result) => {
-      if(error) {
-        console.log('errroooooorr DBBB')
-        return response.status(500).send(error);
-      }
-      result_shuffled = shuffleList(result)
-      console.log('The query shuffled result is: ', result_shuffled);
+  try {
+    if(ex=='crossword'){
+      const result = await db.collection(ex).find({ unit:unit }).project({ unit:0, _id:0})
+                                .sort({ crossword_position:1 }).toArray();
+      console.log('The query result is: ', result);
       response.json({result});
-    });
 
-  }else if(ex=='multiple_choice'){
-    db.collection(ex).find({ unit:unit }).project({ unit:0, _id:0})
-                              .toArray((error, result) => {
-      if(error) {
-        console.log('errroooooorr DBBB')
-        return response.status(500).send(error);
-      }
-      result_shuffled = shuffleList(result)
-      console.log('The query shuffled result is: ', result_shuffled);
-      response.json({result});
-    });
+    }else if(unit == 0){
+    const result = await db.collection(ex).find().project({ unit:0, _id:0})
+                              .toArray();
+    result_shuffled = shuffleList(result)
+    console.log('The query shuffled result is: ', result_shuffled);
+    response.json({result});
 
-  }else{
-      db.collection(ex).find({ unit:unit }).project({ unit:0, _id:0})
-                                .toArray((error, result) => {
-        if(error) {
-          console.log('errroooooorr DBBB')
-          return response.status(500).send(error);
-        }
-        console.log('The query result is: ', result);
-        response.json({result});
-      });
+    }else if(ex=='multiple_choice'){
+    const result = await db.collection(ex).find({ unit:unit }).project({ unit:0, _id:0})
+                              .toArray();
+    result_shuffled = shuffleList(result)
+    console.log('The query shuffled result is: ', result_shuffled);
+    response.json({result});
+
+    }else{
+    const result = await db.collection(ex).find({ unit:unit }).project({ unit:0, _id:0})
+                              .toArray();
+    console.log('The query result is: ', result);
+    response.json({result});
+  }
+  } catch(error) {
+    console.log('Error querying exercises database', error);
+    response.status(500).send(error);
   }
 });
 
@@ -183,28 +171,27 @@ app.post('/checkUsr', async (request, response) => {
   */
   console.log('I got a request!');
   console.log(request.body.user);
-  user = request.body.user.username
-  pass = request.body.user.password
+  const user = request.body.user.username;
+  const pass = request.body.user.password;
 
-  db.collection("users").findOne({ name:user, password:pass }, (error, result) => {
-          if(error) {
-              console.log('errooooooor users')
-              return response.status(500).send(error);
-          }
-
-          if (result) {
-            console.log('Found a username');
-            console.log(result)
-            response.json({
-              status:'succes'
-            });
-          } else {
-            console.log('No usernames found');
-            response.json({
-              status:'wrong'
-            });
-          }
+  try {
+    const result = await db.collection("users").findOne({ name:user, password:pass });
+    if (result) {
+      console.log('Found a username');
+      console.log(result)
+      response.json({
+        status:'succes'
       });
+    } else {
+      console.log('No usernames found');
+      response.json({
+        status:'wrong'
+      });
+    }
+  } catch(error) {
+    console.log('errooooooor users', error);
+    response.status(500).send(error);
+  }
 });
 
 function shuffleList(array) {

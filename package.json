@@ -2,7 +2,7 @@
   "name": "englishexercices",
   "version": "1.0.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   },
   "description": "Online English Exercices",
   "main": "WEBserver.js",
@@ -40,7 +40,7 @@
     "glob-parent": ">=5.1.2",
     "ini": "^2.0.0",
     "minimist": "^1.2.6",
-    "mongodb": "^3.6.3",
+    "mongodb": "^7.8.0",
     "normalize-url": ">=4.5.1",
     "path": "^0.12.7",
     "qs": "^6.16.2",

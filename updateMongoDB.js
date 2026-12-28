@@ -6,7 +6,7 @@ const { MongoClient } = require("mongodb");
 // Replace the following with your Atlas connection string
 
 const CONNECTION_URL = process.env.CONNECTION_URL;
-const client = new MongoClient(CONNECTION_URL, { useNewUrlParser: true, useUnifiedTopology: true } );
+const client = new MongoClient(CONNECTION_URL);
 
 async function run() {
   try {

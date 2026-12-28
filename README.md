@@ -59,6 +59,8 @@ If you want to modify it on your own your are free to do it, I only ask for a me
 
 Remember to create your env file with the key to your MongoDB database in the CONNECTION_URL variable.
 
+Node.js 20.19.0 or newer is required.
+
 And modify the code necesary to make it work.
 
 Good Luck!
